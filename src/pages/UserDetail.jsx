@@ -11,6 +11,7 @@ export default function UserDetail() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['user', id], queryFn: () => get(`/admin/users/${id}`) });
   const [free, setFree] = useState('');
+  const [showMap, setShowMap] = useState(false);
   const act = useMutation({
     mutationFn: ([method, path, body]) => api(method, path, body),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['user', id] }); qc.invalidateQueries({ queryKey: ['/admin/users'] }); },
@@ -22,6 +23,9 @@ export default function UserDetail() {
   const { user: u, device, quota, subscriptions, payments, resumes, applications, appliedCount } = q.data;
   const blocked = u.status === 'blocked';
   const hasUserLocation = hasLocation(u.location);
+  const mapUrl = hasUserLocation
+    ? `https://www.openstreetmap.org/export/embed.html?bbox=${Math.max(-180, u.location.lng - 0.015)},${Math.max(-85.0511, u.location.lat - 0.015)},${Math.min(180, u.location.lng + 0.015)},${Math.min(85.0511, u.location.lat + 0.015)}&layer=mapnik&marker=${u.location.lat},${u.location.lng}`
+    : '';
 
   return (
     <Page title={u.name || u.email} subtitle={u.email} actions={<><Status v={u.status} /><Status v={u.role} /></>}>
@@ -72,6 +76,35 @@ export default function UserDetail() {
           </div>
         </section>
       </div>
+
+      {hasUserLocation && (
+        <section className="card mt">
+          <div className="row">
+            <h2 className="card-title spacer">User location map</h2>
+            <button className="btn btn-sm" onClick={() => setShowMap((visible) => !visible)}>
+              {showMap ? 'Hide map' : 'Load map'}
+            </button>
+          </div>
+          <p className="card-sub">Location coordinates are sent to OpenStreetMap only after you click. The selected user’s details are shown on the map.</p>
+          {showMap && (
+            <div style={{ position: 'relative' }}>
+              <iframe
+                title={`Location map for ${u.name || u.email}`}
+                src={mapUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                style={{ display: 'block', width: '100%', height: 380, border: 0, borderRadius: 12 }}
+              />
+              <div style={{ position: 'absolute', top: 12, left: 12, maxWidth: 'calc(100% - 24px)', padding: 12, borderRadius: 10, background: 'rgba(11, 11, 30, 0.92)', color: '#eceefe' }}>
+                <div className="strong">{u.name || 'User'}</div>
+                <div className="small">{u.email}</div>
+                <div className="mono">{u.location.lat.toFixed(6)}, {u.location.lng.toFixed(6)}</div>
+                <div className="small muted">Shared {dt(u.location.at)}</div>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <h2 className="section-title">Resumes</h2>
       <DataTable rows={resumes} columns={[
