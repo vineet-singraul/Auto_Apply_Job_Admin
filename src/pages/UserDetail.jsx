@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, get } from '../api';
 import { DataTable, ErrorBox, Loader, Note, Page, Status, day, dt, inr } from '../ui';
 
+const hasLocation = (location) => Number.isFinite(location?.lat) && Number.isFinite(location?.lng);
+
 export default function UserDetail() {
   const { id } = useParams();
   const qc = useQueryClient();
@@ -19,6 +21,7 @@ export default function UserDetail() {
   if (q.error) return <ErrorBox error={q.error} />;
   const { user: u, device, quota, subscriptions, payments, resumes, applications, appliedCount } = q.data;
   const blocked = u.status === 'blocked';
+  const hasUserLocation = hasLocation(u.location);
 
   return (
     <Page title={u.name || u.email} subtitle={u.email} actions={<><Status v={u.status} /><Status v={u.role} /></>}>
@@ -29,11 +32,16 @@ export default function UserDetail() {
           <p className="card-sub">Account and device</p>
           <dl className="kv">
             <dt>Login</dt><dd>{u.googleId ? 'Google' : 'Email + password'}</dd>
+            <dt>Account ID</dt><dd className="mono">{u._id}</dd>
             <dt>Joined</dt><dd>{dt(u.createdAt)}</dd>
-            <dt>Consent</dt><dd>{dt(u.consentAt)}</dd>
-            <dt>Location</dt><dd>{u.location?.lat ? <a href={`https://maps.google.com/?q=${u.location.lat},${u.location.lng}`} target="_blank" rel="noopener noreferrer">{u.location.lat.toFixed(4)}, {u.location.lng.toFixed(4)}</a> : '–'}</dd>
+            <dt>Updated</dt><dd>{dt(u.updatedAt)}</dd>
+            <dt>Account consent</dt><dd>{dt(u.consentAt)}</dd>
+            <dt>Location</dt><dd>{hasUserLocation
+              ? <><a href={`https://maps.google.com/?q=${u.location.lat},${u.location.lng}`} target="_blank" rel="noopener noreferrer">{u.location.lat.toFixed(6)}, {u.location.lng.toFixed(6)}</a><div className="muted small">Shared {dt(u.location.at)}</div></>
+              : 'Not shared'}</dd>
             <dt>Notifications</dt><dd>{u.notificationsEnabled ? 'On' : 'Off'}</dd>
-            <dt>Device</dt><dd className="mono">{device ? `${device.deviceId.slice(0, 20)}…` : 'None'}</dd>
+            <dt>Device ID</dt><dd className="mono">{device?.deviceId || 'None'}</dd>
+            <dt>Browser</dt><dd>{device?.userAgent || '–'}</dd>
             <dt>Last login</dt><dd>{dt(device?.lastLoginAt)}</dd>
           </dl>
         </section>
