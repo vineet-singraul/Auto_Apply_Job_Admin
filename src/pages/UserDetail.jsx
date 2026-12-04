@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, get } from '../api';
 import { DataTable, ErrorBox, Loader, Note, Page, Status, day, dt, inr } from '../ui';
+import UserLimits from './UserLimits';
 
 const hasLocation = (location) => Number.isFinite(location?.lat) && Number.isFinite(location?.lng);
 
@@ -11,16 +12,17 @@ export default function UserDetail() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['user', id], queryFn: () => get(`/admin/users/${id}`) });
   const [free, setFree] = useState('');
+  const [freeLeads, setFreeLeads] = useState('');
   const [showMap, setShowMap] = useState(false);
   const act = useMutation({
     mutationFn: ([method, path, body]) => api(method, path, body),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['user', id] }); qc.invalidateQueries({ queryKey: ['/admin/users'] }); },
+    onSuccess: () => { setFree(''); setFreeLeads(''); qc.invalidateQueries({ queryKey: ['user', id] }); qc.invalidateQueries({ queryKey: ['/admin/users'] }); },
   });
   const run = (msg, ...args) => { if (confirm(msg)) act.mutate(args); };
 
   if (q.isLoading) return <Loader />;
   if (q.error) return <ErrorBox error={q.error} />;
-  const { user: u, device, quota, subscriptions, payments, resumes, applications, appliedCount } = q.data;
+  const { user: u, device, quota, leadQuota, subscriptions, payments, resumes, applications, appliedCount } = q.data;
   const blocked = u.status === 'blocked';
   const hasUserLocation = hasLocation(u.location);
   const mapUrl = hasUserLocation
@@ -56,7 +58,8 @@ export default function UserDetail() {
           <dl className="kv">
             <dt>Plan</dt><dd><Status v={quota.plan === 'free' ? 'pending' : 'admin'} label={quota.plan} /></dd>
             <dt>Expires</dt><dd>{day(quota.expiresAt)}</dd>
-            <dt>Applies</dt><dd>{quota.used} used / {quota.limit} {quota.type === 'daily' ? 'today' : 'total'}</dd>
+            <dt>Applies</dt><dd>{quota.type === 'unlimited' ? 'Unlimited' : <>{quota.used} used / {quota.limit} {quota.type === 'daily' ? 'today' : 'total'}</>}</dd>
+            <dt>Leads</dt><dd>{!leadQuota || leadQuota.type === 'unlimited' ? 'Unlimited' : <>{leadQuota.used} used / {leadQuota.limit} {leadQuota.type === 'daily' ? 'today' : 'total'}</>}</dd>
             <dt>Total applied</dt><dd className="strong">{appliedCount}</dd>
           </dl>
           <div className="row mt">
@@ -74,8 +77,22 @@ export default function UserDetail() {
             </label>
             <button className="btn btn-primary" disabled={free === ''} onClick={() => run(`Set free applies used to ${free}?`, 'PATCH', `/admin/users/${id}/free-quota`, { freeAppliesUsed: Number(free) })}>Save</button>
           </div>
+          <div className="row row-end mt">
+            <label className="field">
+              <span>Free leads used (now {u.freeLeadsUsed || 0})</span>
+              <input className="input" type="number" min="0" value={freeLeads} onChange={(e) => setFreeLeads(e.target.value)} placeholder="e.g. 0 to reset" />
+            </label>
+            <button className="btn btn-primary" disabled={freeLeads === ''} onClick={() => run(`Set free leads used to ${freeLeads}?`, 'PATCH', `/admin/users/${id}/free-quota`, { freeLeadsUsed: Number(freeLeads) })}>Save</button>
+          </div>
         </section>
       </div>
+
+      <UserLimits
+        data={q.data}
+        busy={act.isPending}
+        onSave={(body) => act.mutate(['PATCH', `/admin/users/${id}/limits`, body])}
+        onResetToday={() => act.mutate(['POST', `/admin/users/${id}/reset-today`])}
+      />
 
       {hasUserLocation && (
         <section className="card mt">
