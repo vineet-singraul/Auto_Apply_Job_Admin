@@ -120,7 +120,7 @@ export default function UserLimits({ data, busy, onSave, onResetToday }) {
               ))}
             </tbody>
           </table>
-          <p className="muted small">Default depends on whether the user added their own Gemini key ({jobmail.ownKey ? 'added' : 'not added'}).</p>
+          <p className="muted small">Default depends on whether the user added their own Gemini key ({jobmail.ownKey ? 'added' : 'not added'}).{jobmail.trial ? ' No key = free trial: emails, chat and resumes are counted for the whole account (not daily). Raise a limit here to extend the trial.' : ''}</p>
         </div>
       ) : <p className="muted small">JobMail data is not available.</p>}
 
