@@ -26,10 +26,12 @@ async function raw(method, path, body, token) {
   return { status: r.status, data: await r.json().catch(() => ({})) };
 }
 
-export async function login(email, password) {
-  let deviceId = localStorage.getItem('adminDeviceId');
-  if (!deviceId) { deviceId = `admin-web-${crypto.randomUUID()}`; localStorage.setItem('adminDeviceId', deviceId); }
-  const r = await raw('POST', '/auth/login', { email, password, deviceId });
+const adminDeviceId = () => {
+  let d = localStorage.getItem('adminDeviceId');
+  if (!d) { d = `admin-web-${crypto.randomUUID()}`; localStorage.setItem('adminDeviceId', d); }
+  return d;
+};
+async function finishLogin(r) {
   if (r.status >= 400) throw new Error(r.data.error || 'Login failed');
   if (r.data.user.role !== 'admin') {
     await raw('POST', '/auth/logout', { refreshToken: r.data.refreshToken });
@@ -38,6 +40,12 @@ export async function login(email, password) {
   setAuth(r.data);
   return r.data.user;
 }
+
+/** Admin login: sirf Google (ID token -> server check karta hai ki ye admin email hai). */
+export const loginWithGoogle = async (idToken) => finishLogin(await raw('POST', '/auth/admin/google', { idToken, deviceId: adminDeviceId() }));
+
+/** Sirf local development (npm run dev + in-memory test server). Live server admin ka password login mana karta hai. */
+export const devPasswordLogin = async (email, password) => finishLogin(await raw('POST', '/auth/login', { email, password, deviceId: adminDeviceId() }));
 
 export async function logout() {
   const a = getAuth();
