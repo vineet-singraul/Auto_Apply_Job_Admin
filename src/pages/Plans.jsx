@@ -7,6 +7,8 @@ const FIELDS = [
   ['price', 'Price (₹)'], ['durationDays', 'Duration (days)'], ['dailyApplyLimit', 'Applies per day'], ['totalApplies', 'Total applies (free)'],
   ['dailyLeadLimit', 'Leads per day'], ['totalLeads', 'Total leads (free)'],
   ['dailySendLimit', 'Emails sent per day'], ['totalSends', 'Total emails sent (free)'],
+  ['dailyFormFills', 'Auto Apply: forms per day'], ['totalFormFills', 'Auto Apply: total forms (free)'],
+  ['dailyEasyApplies', 'Auto Apply: Easy Apply per day'], ['totalEasyApplies', 'Auto Apply: total Easy Apply (free)'],
   ['resumeLimit', 'Resume uploads'], ['resumeAiReads', 'AI resume reads'], ['batchSize', 'Batch size'], ['batchBreakSec', 'Batch break (sec)'],
 ];
 
@@ -22,12 +24,12 @@ function PlanCard({ plan }) {
     },
     onSuccess: () => { setSaved(true); qc.invalidateQueries({ queryKey: ['plans'] }); },
   });
-  const fields = FIELDS.filter(([k]) => (plan.name === 'free' ? !['price', 'durationDays', 'dailyApplyLimit', 'dailyLeadLimit', 'dailySendLimit'].includes(k) : !['totalApplies', 'totalLeads', 'totalSends'].includes(k)));
+  const fields = FIELDS.filter(([k]) => (plan.name === 'free' ? !['price', 'durationDays', 'dailyApplyLimit', 'dailyLeadLimit', 'dailySendLimit', 'dailyFormFills', 'dailyEasyApplies'].includes(k) : !['totalApplies', 'totalLeads', 'totalSends', 'totalFormFills', 'totalEasyApplies'].includes(k)));
   return (
     <section className="card plan-card">
       <div>
         <div className="plan-name">{plan.name}</div>
-        <div className="plan-price">{plan.name === 'free' ? `${plan.totalLeads ?? 0} leads · ${plan.totalSends ?? 0} emails · ${plan.resumeLimit} resume total` : `${inr(plan.price)} · ${plan.durationDays} days · ${plan.dailyLeadLimit ?? 0} leads + ${plan.dailySendLimit ?? 0} emails/day`}</div>
+        <div className="plan-price">{plan.name === 'free' ? `${plan.totalLeads ?? 0} leads · ${plan.totalSends ?? 0} emails · ${plan.totalFormFills ?? 0} forms · ${plan.totalEasyApplies ?? 0} easy apply · ${plan.resumeLimit} resume total` : `${inr(plan.price)} · ${plan.durationDays} days · ${plan.dailyLeadLimit ?? 0} leads + ${plan.dailySendLimit ?? 0} emails + ${plan.dailyFormFills ?? 0} forms + ${plan.dailyEasyApplies ?? 0} easy apply/day`}</div>
       </div>
       {fields.map(([k, label]) => (
         <label className="field" key={k}>
